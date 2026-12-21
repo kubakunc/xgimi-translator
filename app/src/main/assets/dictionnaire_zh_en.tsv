@@ -538,11 +538,11 @@ HDMI画面比例	HDMI aspect ratio
 X坐标	X coordinate
 Y坐标	Y coordinate
 HDR Vivid图像模式生效中	HDR Vivid picture mode active
-蓝牙与配件	Bluetooth & accessories
+蓝牙与配件	Bluetooth & more
 通用	General
 3D设置	3D settings
 视频图像模式	Video picture mode
-亮度与显示	Brightness & display
+亮度与显示	Light & display
 灯光	Lighting
 网络	Network
 画面校正	Picture correction
@@ -2121,3 +2121,154 @@ OSD已禁用	OSD disabled
 前天	2 days ago
 昨天	Yesterday
 已开启超分辨率	Super resolution on
+请勿使用代理IP	Do not use a proxy IP
+按【OK】键切换网络	Press OK to change network
+激活失败，HDMI部分功能受限	Activation failed; some HDMI features are limited
+激活成功，此机型为中国大陆版本，仅支持中国大陆保修	Activated. Mainland China model; warranty valid in mainland China only
+HDMI模式为兼容模式下时不支持开启ALLM	ALLM is unavailable when HDMI is in compatibility mode
+自动颜色校准	Auto color calibration
+内置传感器实时监测并自动校正色彩偏移，还原出厂色彩	Built-in sensor monitors and corrects color drift, restoring factory colors
+快捷键1	Shortcut 1
+快捷键2	Shortcut 2
+快捷键3	Shortcut 3
+快捷键4	Shortcut 4
+延迟时间	Delay time
+使用其他USB口可能导致电视柜异常开关机	Other USB ports may switch the TV cabinet on or off incorrectly
+请确认通过下图中的USB口连接超短焦电视柜	Connect the UST cabinet to the USB port shown below
+设置需要重启后生效，是否立即重启？	Takes effect after a restart. Restart now?
+开机舱门延迟	Door delay at startup
+舱门开机延迟	Startup door delay
+如果您的电视柜带有舱门或者抽屉，为了避免开机时投影舱门与电视柜冲突，请根据电视柜开启时间设置“舱门开机延迟”	If your cabinet has a door or drawer, set the startup door delay to match its opening time
+请选择单个循环的视频文件	Choose one video file to loop
+开机即播	Play at startup
+当前选择的内容不存在，请重新选择或检查Video目录	Selected item not found. Choose again or check the Video folder
+当前Video目录为空，请添加视频文件	The Video folder is empty. Add video files
+循环播放Video文件内的视频	Loops the videos in the Video folder
+循环播放Video文件内的单个指定视频	Loops one chosen video from the Video folder
+开机后自动播放Video文件内的视频	Plays videos from the Video folder at startup
+检查激活	Check activation
+设备未激活，无法使用HDMI 1080P*60Hz以上输入；需在中国大陆境内网络下激活，请勿使用代理	Not activated: HDMI input above 1080p 60 Hz is unavailable. Activate on a mainland China network without a proxy
+连接其他Wi-Fi	Connect to other Wi-Fi
+数码变焦与位移	Digital zoom & shift
+动态黑位档位	Dynamic black level
+位移	Shift
+重置字幕屏蔽区域配置	Reset subtitle mask area
+缩放	Zoom
+动态黑位增强设置	Dynamic black settings
+动态黑位字幕屏蔽	Dynamic black subtitle mask
+屏幕底部字幕屏蔽	Mask bottom subtitles
+屏幕顶部字幕屏蔽	Mask top subtitles
+帧序列仅支持120Hz输入源	Frame sequential needs a 120 Hz source
+游戏菜单	Game menu
+HDBaseT/HDMI画面比例	HDBaseT/HDMI aspect ratio
+建议在高海拔地区（1500m以上）使用，将加大风扇转速、提高散热效率	For use above 1500 m: raises fan speed for better cooling
+创建图像记忆	Create picture memory
+将专业设置的参数保存到图像记忆	Saves the pro settings to a picture memory
+删除图像记忆	Delete picture memory
+删除图像记忆？	Delete picture memory?
+删除已有的图像记忆	Deletes an existing picture memory
+重命名图像记忆	Rename picture memory
+重命名图像记忆？	Rename picture memory?
+重命名已有的图像记忆	Renames an existing picture memory
+更新图像记忆	Update picture memory
+将当前图像模式参数更新至已有的图像记忆？	Update the picture memory with the current settings?
+将当前专业设置的参数更新到已有的图像记忆	Updates a picture memory with the current pro settings
+图像记忆	Picture memory
+图像专业设置	Pro picture settings
+3D左右眼切换	3D eye swap
+3D格式	3D format
+帧序列	Frame sequential
+同步延时	Sync delay
+3D同步输出	3D sync output
+高色域	Wide color gamut
+指示灯	Indicator light
+打开或关闭机身灯光提示	Turns the light on the projector on or off
+LAN口控制	LAN control
+开启后，支持LAN口控制设备开机等操作	Allows power-on and other control over LAN
+激光器温度	Laser temperature
+活力	Vivid
+镜头管理	Lens manager
+我的（长按【OK键】管理镜头）	Mine (hold OK to manage)
+镜头记忆	Lens memory
+创建镜头记忆	Create lens memory
+创建镜头	Create lens preset
+将当前镜头位置保持到投影机记忆	Saves the current lens position
+删除镜头记忆	Delete lens memory
+删除镜头记忆？	Delete lens memory?
+删除已有的投影机记忆	Deletes an existing lens memory
+重命名镜头记忆	Rename lens memory
+重命名镜头记忆？	Rename lens memory?
+重命名已有的投影机记忆	Renames an existing lens memory
+保存当前镜头参数	Save current lens settings
+亮度档位	Brightness level
+将记录以下镜头状态：	These lens settings will be saved:
+光圈大小	Iris size
+手动梯形参数	Manual keystone
+变焦与移轴位置	Zoom & lens shift position
+已应用%1$s	%1$s applied
+记忆多组镜头参数，包括变焦和移轴位置	Stores several lens presets, including zoom and shift
+将当前镜头位置更新至已有的镜头记忆？	Update the lens memory with the current position?
+将当前镜头位置更新到已有的投影机记忆	Updates a lens memory with the current position
+更新镜头记忆	Update lens memory
+下方	Below
+左方	Left
+右方	Right
+上方	Above
+长按恢复初始角度	Hold to restore the original angle
+下一页	Next page
+未激活	Not activated
+暂无可发现设备	No devices found
+将两台投影正投投影面，并重叠放置	Aim both projectors straight at the screen, one above the other
+确认投影处于正投	Check that the projector faces the screen squarely
+完成并进入	Finish and open
+开机自动进入	Open at startup
+叠加完成	Overlay complete
+请在另一台投影上选择“同意”...	Choose “Agree” on the other projector...
+使用HDMI分线器连接投影与信号源	Connect the projectors and source with an HDMI splitter
+连接另一台投影	Connect another projector
+画面叠加失败，请重试	Image overlay failed. Try again
+画面叠加	Image overlay
+使用分线器连接投影与信号源	Connect the projectors and source with a splitter
+连接两台投影	Connect two projectors
+执行画面重叠功能	Run image overlay
+请完成下列步骤	Complete these steps
+选择本机摆放位置	Choose this projector's position
+四点/八点校正	4/8-point correction
+屏幕增益	Screen gain
+屏幕尺寸	Screen size
+端口	Port
+投影控制HDMI	Projector controls HDMI
+刷新列表	Refresh list
+此功能需要使用USB转RS232转换器进行RS232串口控制	Needs a USB to RS232 adapter for serial control
+HDMI 2.1支持全色彩范围的4K 120Hz	HDMI 2.1 supports full-range color at 4K 120 Hz
+%1$s·%2$d个设备	%1$s · %2$d devices
+%1$s已断开连接	%1$s disconnected
+%1$s的子设备	Devices on %1$s
+无法切换至%1$s	Cannot switch to %1$s
+切换中	Switching
+请接入HDMI信号源	Connect an HDMI source
+信号信息面板	Signal info panel
+操作	Actions
+开始搜索设备	Search for devices
+请选择图像模式	Choose a picture mode
+开启沉浸式观影	Start immersive viewing
+选择要配对的投影	Choose the projector to pair
+双机被动式3D	Dual-projector passive 3D
+3D左右眼切换成功	3D eyes swapped
+%1$s创建失败	Could not create %1$s
+%1$s创建成功	%1$s created
+确定要删除%1$s吗？	Delete %1$s?
+%1$s删除失败	Could not delete %1$s
+开启锁定后，安装方式、光学变焦与移轴将不可修改	When locked, placement, optical zoom and lens shift cannot be changed
+%1$s重命名失败	Could not rename %1$s
+%1$s更新失败	Could not update %1$s
+已更新%1$s	%1$s updated
+变焦与移轴	Zoom & lens shift
+当前版本	Current version
+最近检查时间	Last checked
+检测更新	Check for updates
+已是最新版本	Already up to date
+限免	Free now
+观看历史	Watch history
+暂无观看历史	No watch history
+免费专区	Free zone

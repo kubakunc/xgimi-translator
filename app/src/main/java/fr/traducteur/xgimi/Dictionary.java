@@ -258,11 +258,11 @@ public final class Dictionary {
     /** Traditional (or Japanese) chars OCR returns instead of simplified: TRAD.charAt(i) -> SIMP.charAt(i). */
     private static final String TRAD =
             "系統設達検檢連開關鍵選擇備圖畫聲網絡藍調節顯語時間電視劇應換輸動態與螢標準頻體驗認證據數檔測鏡頭離後無線請確於這個為們來說話點擊進載刪除儲記憶資訊預對視雙單項計歷節錄廣樂戲紀綜藝軍愛優騰還幫" +
-            "増辦傢亂區當發會長門問題實現從變邊復彈運轉過濟獲擴縮嗎書義業產業響場陽態濾燈氣溫風聽讀寫議論壇讓護級團隊屏幀這參";
+            "內鮮嘗専増辦傢亂區當發會長門問題實現從變邊復彈運轉過濟獲擴縮嗎書義業產業響場陽態濾燈氣溫風聽讀寫議論壇讓護級團隊屏幀這參";
     private static final String SIMP =
             "系统设达检检连开关键选择备图画声网络蓝调节显语时间电视剧应换输动态与萤标准频体验认证据数档测镜头离后无线请确于这个为们来说话点击进载删除储记忆资讯预对视双单项计历节录广乐戏纪综艺军爱优腾还帮" +
             // 辦 -> 辨: in this domain OCR reads it for "分辨率".
-            "增辨家乱区当发会长门问题实现从变边复弹运转过济获扩缩吗书义业产业响场阳态滤灯气温风听读写议论坛让护级团队屏帧这参";
+            "内鲜尝专增辨家乱区当发会长门问题实现从变边复弹运转过济获扩缩吗书义业产业响场阳态滤灯气温风听读写议论坛让护级团队屏帧这参";
     private static final HashMap<Character, Character> T2S = new HashMap<>();
 
     static {
@@ -335,12 +335,38 @@ public final class Dictionary {
         String cached = cache.get(ck);
         if (cached != null) return cached.isEmpty() ? null : cached;
         String r = ocrLookup(text);
+        if (r != null) {
+            // Edge cleanup drops the closing bracket of "图像模式(HDMI2)".
+            r = r.replace('（', '(').replace('）', ')').replaceAll("(?<=[A-Za-z])\\((?=HDMI)", " (");
+            if (r.indexOf('(') >= 0 && r.indexOf(')') < 0) r += ")";
+        }
         cache.put(ck, r == null ? "" : r);
         return r;
     }
 
+    /** Frequent OCR misreadings of menu words: {regex, correct text}. */
+    private static final Pattern[] MISREAD = {
+            Pattern.compile("图[像僚家橡象][模摸楼樓]式"), Pattern.compile("[杜社]?[杜社]比视界"),
+            Pattern.compile("光[图圈]调[节谓]节?"), Pattern.compile("没置"), Pattern.compile("兔费"),
+            Pattern.compile("内[部都][扬场杨]声器")};
+    private static final String[] MISREAD_FIX = {"图像模式", "杜比视界", "光圈调节", "设置", "免费", "内部扬声器"};
+
+    static String fixMisreadings(String s) {
+        for (int i = 0; i < MISREAD.length; i++) s = MISREAD[i].matcher(s).replaceAll(MISREAD_FIX[i]);
+        return s;
+    }
+
+    /** One text wrapped over several screen lines; null unless the WHOLE text is known. */
+    public synchronized String translateWrapped(String joined) {
+        String s = stripEdges(fixMisreadings(toSimplified(joined.trim())));
+        String c = core(norm(s));
+        if (c.length() < 8 || !hasChinese(c)) return null;
+        String r = translateLine(s);
+        return r != null ? r : fuzzy(c);
+    }
+
     private String ocrLookup(String raw) {
-        String s = stripEdges(toSimplified(raw.trim()));
+        String s = stripEdges(fixMisreadings(toSimplified(raw.trim())));
         // A clock stuck to the line end ("…字幕07:49") is copied as is.
         Matcher clock = TRAILING_CLOCK.matcher(s);
         if (clock.matches() && hasChinese(clock.group(1))) {

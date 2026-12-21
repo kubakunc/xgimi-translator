@@ -9,6 +9,7 @@ No root, fully offline, fully reversible.
 |---|---|
 | **RS30 Ultra** (`XGIMI TV DOHKO`, Android 14) | ✅ Tested, works |
 | **RS30 Pro** (`XGIMI TV DOHKO`, product `athena3pro`, Android 14) | ✅ Tested, works |
+| **RS30 Pro Flagship** (旗舰版, `XGIMI TV DOHKO`, product `athena35profs`, Android 14) | ✅ Tested, works (firmware 1.1.78) |
 | RS30 Pro Max / Ultra Max (China) | ❓ Not tested, should work |
 | Horizon 30 series (global) | ➖ Not needed: runs Google TV with normal language settings |
 

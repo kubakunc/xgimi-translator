@@ -34,6 +34,9 @@ public final class OverlayView extends View {
         /** Screen x bounds the label may extend to over the same background. */
         int roomLeft = Integer.MIN_VALUE, roomRight = Integer.MAX_VALUE;
 
+        /** Above 1: covers a wrapped paragraph and may use this many lines. */
+        int maxLines = 1;
+
         // Calculé au moment de la mise en page
         StaticLayout layout;
         RectF box;
@@ -109,13 +112,25 @@ public final class OverlayView extends View {
         StaticLayout lay = null;
         float size = start;
         float need = 0;
-        while (true) {
+        if (l.maxLines > 1) {
+            float smallest = Math.min(start, 11f * density);
+            while (lay == null) {
+                textPaint.setTextSize(size);
+                StaticLayout t = build(one, baseW, l.center, l.maxLines);
+                boolean cut = t.getLineCount() > 0 && t.getEllipsisCount(t.getLineCount() - 1) > 0;
+                if (size <= smallest || (!cut && fits(t, baseW, availH))) lay = t;
+                else size = Math.max(smallest, size * 0.94f);
+            }
+        }
+        while (lay == null) {
             textPaint.setTextSize(size);
             need = textPaint.measureText(one);
             if (need <= maxW || size <= min) break;
             size = Math.max(min, size * 0.92f);
         }
-        if (need <= maxW) {
+        if (lay != null) {
+            // wrapped paragraph, done above
+        } else if (need <= maxW) {
             int w = Math.max(baseW, (int) Math.ceil(need));
             lay = build(one, w, l.center, 1);
         } else {
@@ -188,8 +203,17 @@ public final class OverlayView extends View {
         return true;
     }
 
+    private boolean blank = false;
+
+    /** Draws nothing for a capture. Unlike setVisibility(), this sends no window-changed event. */
+    void setBlank(boolean b) {
+        blank = b;
+        invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
+        if (blank) return;
         if (labels.isEmpty()) return;
         getLocationOnScreen(loc);
         canvas.save();

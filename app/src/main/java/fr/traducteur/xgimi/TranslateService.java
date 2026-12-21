@@ -305,6 +305,7 @@ public class TranslateService extends AccessibilityService
             // En mode OCR, les changements internes de l'image sont suivis par les touches et la surveillance.
             if (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                     || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+                selfReads = 0;
                 scheduleRefresh();
                 scheduleOcr(350);
             }
@@ -330,6 +331,7 @@ public class TranslateService extends AccessibilityService
             lastKeyAt = SystemClock.uptimeMillis();
             ocrFromWatch = false;
             idleRepeats = 0;
+            selfReads = 0;
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 ocrGeneration++;          // une traduction en cours serait périmée
                 handler.removeCallbacks(ocrRunnable);
@@ -580,6 +582,7 @@ public class TranslateService extends AccessibilityService
     // ------------------------------------------------------------------ mode OCR
 
     private void setOcrMode(boolean on) {
+        if (on != ocrMode) selfReads = 0;
         if (on == ocrMode) return;
         ocrMode = on;
         Journal.log("mode OCR : " + on);
@@ -813,10 +816,12 @@ public class TranslateService extends AccessibilityService
             if (b == null || gen != ocrGeneration || !ocrMode) return;
             int[] sig = signature(b);
             int[] cur = ocrBusy ? inFlightSig : lastSig;
-            if (cur != null && sameScreen(sig, cur)) {
+            if (cur != null && (sameScreen(sig, cur) || !countsAsChange(sig, cur, area))) {
                 if (ocrBusy) confirmed = true;
                 return;
             }
+            // Abort a running read only once, or a moving background would delay the first labels.
+            if (ocrBusy && selfReads > 1) return;
             dropStale(sig, area);
             CachedScreen cs = findCached(sig, false);
             if (cs != null) {
@@ -1015,16 +1020,30 @@ public class TranslateService extends AccessibilityService
                              List<OverlayView.Label> kept) {
         if (gen != ocrGeneration || !ocrMode || !enabled) return;
 
+        if (usingWindowShots() && readsOwnLabels(text)) {
+            windowShotsTainted = true;
+            screenCache.clear();
+            lastSig = null;
+            refSignature = null;
+            handler.removeCallbacks(verifyRunnable);
+            Journal.log("capture de fenêtre avec nos étiquettes : passage en capture plein écran");
+            ocrAgain = true; // finishOcr() re-reads with the overlay hidden
+            return;
+        }
+
         ArrayList<OverlayView.Label> labels = new ArrayList<>(kept);
 
         int nNew = 0;
         StringBuilder seen = new StringBuilder();
         int nLines = 0;
+        java.util.HashSet<Rect> wrapped = new java.util.HashSet<>();
+        nNew += addWrapped(text, bmp, map, labels, wrapped, seen);
         for (Text.TextBlock block : text.getTextBlocks()) {
             for (Text.Line line : block.getLines()) {
                 String s = line.getText();
                 Rect box = line.getBoundingBox();
                 nLines++;
+                if (box != null && wrapped.contains(box)) continue;
                 if (box == null || !Dictionary.hasChinese(s)) {
                     if (nLines <= 40) seen.append("\n      « ").append(s).append(" » (sans chinois)");
                     continue;
@@ -1067,16 +1086,72 @@ public class TranslateService extends AccessibilityService
         ocrFromWatch = false;
     }
 
+    /** Tooltips wrapped over 2-4 lines: joins stacked lines and translates them as one text. */
+    private int addWrapped(Text text, Bitmap bmp, Mapping map, List<OverlayView.Label> labels,
+                           java.util.Set<Rect> used, StringBuilder seen) {
+        ArrayList<Text.Line> lines = new ArrayList<>();
+        for (Text.TextBlock block : text.getTextBlocks()) {
+            for (Text.Line line : block.getLines()) {
+                if (line.getBoundingBox() != null && Dictionary.hasChinese(line.getText())) lines.add(line);
+            }
+        }
+        Collections.sort(lines, (a, b) -> a.getBoundingBox().top - b.getBoundingBox().top);
+        int added = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            if (used.contains(lines.get(i).getBoundingBox())) continue;
+            ArrayList<Text.Line> run = new ArrayList<>();
+            run.add(lines.get(i));
+            for (int j = i + 1; j < lines.size() && run.size() < 4; j++) {
+                if (!used.contains(lines.get(j).getBoundingBox())
+                        && stacked(run.get(run.size() - 1).getBoundingBox(), lines.get(j).getBoundingBox())) {
+                    run.add(lines.get(j));
+                }
+            }
+            for (int n = run.size(); n >= 2; n--) {
+                StringBuilder joined = new StringBuilder();
+                Rect box = new Rect(run.get(0).getBoundingBox());
+                int height = 0;
+                for (int k = 0; k < n; k++) {
+                    joined.append(run.get(k).getText());
+                    box.union(run.get(k).getBoundingBox());
+                    height += run.get(k).getBoundingBox().height();
+                }
+                String tr = dict.translateWrapped(joined.toString());
+                if (tr == null) continue;
+                OverlayView.Label lab = ocrLabel(bmp, box, tr, map, height / n);
+                lab.maxLines = n + 1;
+                labels.add(lab);
+                for (Text.Line l : run.subList(0, n)) used.add(l.getBoundingBox());
+                seen.append("\n      « ").append(joined).append(" » (").append(n).append(" lignes) -> ").append(tr);
+                added++;
+                break;
+            }
+        }
+        return added;
+    }
+
+    /** Is b the next line of the same paragraph as a? Menu rows are much further apart. */
+    private static boolean stacked(Rect a, Rect b) {
+        int h = Math.max(a.height(), b.height());
+        int gap = b.top - a.bottom;
+        return Math.abs(a.left - b.left) <= h && gap > -h / 2 && gap <= h * 0.8f
+                && Math.min(a.height(), b.height()) * 10 >= h * 6;
+    }
+
     private OverlayView.Label ocrLabel(Bitmap bmp, Rect boxInBmp, String fr, Mapping map) {
-        int padX = Math.max(3, boxInBmp.height() / 5);
-        int padY = Math.max(2, boxInBmp.height() / 8);
+        return ocrLabel(bmp, boxInBmp, fr, map, boxInBmp.height());
+    }
+
+    private OverlayView.Label ocrLabel(Bitmap bmp, Rect boxInBmp, String fr, Mapping map, int lineH) {
+        int padX = Math.max(3, lineH / 5);
+        int padY = Math.max(2, lineH / 8);
         Rect padded = new Rect(boxInBmp.left - padX, boxInBmp.top - padY,
                 boxInBmp.right + padX, boxInBmp.bottom + padY);
         int[] colors = useScreenshotColors ? measureColors(bmp, padded, 0)
                 : new int[]{OverlayView.fallbackBg(false), OverlayView.fallbackFg(false)};
         Rect onScreen = new Rect((int) (map.ox + padded.left * map.kx), (int) (map.oy + padded.top * map.ky),
                 (int) (map.ox + padded.right * map.kx), (int) (map.oy + padded.bottom * map.ky));
-        float size = boxInBmp.height() * map.ky * 0.95f;
+        float size = lineH * map.ky * 0.95f;
         OverlayView.Label lab = new OverlayView.Label(onScreen, fr, colors[0], colors[1], size, false);
         if (useScreenshotColors) {
             int[] span = LabelGeometry.freeSpan(bmp, padded, colors[0], 18, (int) (640 / map.kx));
@@ -1094,7 +1169,8 @@ public class TranslateService extends AccessibilityService
         if (usingWindowShots()) {
             shootTarget((b, area) -> {
                 if (b == null || !ocrMode || ocrBusy) return;
-                if (lastSig == null || !sameScreen(signature(b), lastSig)) {
+                int[] sig = signature(b);
+                if (lastSig == null || (!sameScreen(sig, lastSig) && countsAsChange(sig, lastSig, area))) {
                     ocrFromWatch = true;
                     scheduleOcr(0);
                 }
@@ -1104,7 +1180,9 @@ public class TranslateService extends AccessibilityService
         shoot(b -> {
             if (b == null || !ocrMode || ocrBusy) return;
             int[] sig = signature(b);
-            if (refSignature == null || differs(sig, refSignature)) {
+            DisplayMetrics dm = realMetrics();
+            Rect all = new Rect(0, 0, dm.widthPixels, dm.heightPixels);
+            if (refSignature == null || (differs(sig, refSignature) && countsAsChange(sig, refSignature, all))) {
                 ocrFromWatch = true;
                 scheduleOcr(0);
             }
@@ -1120,7 +1198,59 @@ public class TranslateService extends AccessibilityService
 
     /** Android 14+: captures only the translated window, without our overlay. */
     private boolean usingWindowShots() {
-        return Build.VERSION.SDK_INT >= 34 && ocrWindowId >= 0 && windowShotFailures < 3;
+        return Build.VERSION.SDK_INT >= 34 && !windowShotsTainted && ocrWindowId >= 0 && windowShotFailures < 3;
+    }
+
+    /** Re-reads in a row that no key press or new window asked for. */
+    private int selfReads = 0;
+    private static final int MAX_SELF_READS = 3;
+
+    /**
+     * Is a changed screen worth another read? A film playing behind the menu never stops
+     * changing: after a few re-reads only changes under our labels count, until the next key
+     * press or window change.
+     */
+    private boolean countsAsChange(int[] sig, int[] ref, Rect area) {
+        if (selfReads < MAX_SELF_READS) {
+            selfReads++;
+            return true;
+        }
+        if (sig.length != ref.length || area.isEmpty()) return true;
+        for (OverlayView.Label l : basis) {
+            if (regionChanged(sig, ref, l.rect, area)) return true;
+        }
+        return false;
+    }
+
+    /** True once a window capture was seen to contain our own overlay (happens over HDMI input). */
+    private boolean windowShotsTainted = false;
+
+    private static String latinKey(String t) {
+        return t.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
+    /** Did the OCR read back the labels we are currently displaying? */
+    private boolean readsOwnLabels(Text text) {
+        ArrayList<String> ours = new ArrayList<>();
+        for (OverlayView.Label l : basis) {
+            String k = latinKey(l.text);
+            if (k.length() >= 4) ours.add(k.substring(0, Math.min(8, k.length())));
+        }
+        if (ours.isEmpty()) return false;
+        int hits = 0;
+        for (Text.TextBlock b : text.getTextBlocks()) {
+            for (Text.Line line : b.getLines()) {
+                if (Dictionary.hasChinese(line.getText())) continue;
+                String k = latinKey(line.getText());
+                for (String o : ours) {
+                    if (k.startsWith(o)) {
+                        hits++;
+                        break;
+                    }
+                }
+            }
+        }
+        return hits >= 2 && hits * 3 >= ours.size();
     }
 
     private void shootTarget(final AreaShotCallback cb) {
@@ -1161,9 +1291,15 @@ public class TranslateService extends AccessibilityService
 
     /** Fallback: full-screen capture after hiding our overlay. */
     private void shootHidden(final AreaShotCallback cb) {
-        overlay.setVisibility(View.INVISIBLE);
+        // Wait for Android's rate limit BEFORE hiding, so labels vanish as briefly as possible.
+        long wait = 330 - (SystemClock.uptimeMillis() - lastShotAt);
+        if (wait > 0) {
+            handler.postDelayed(() -> shootHidden(cb), wait);
+            return;
+        }
+        overlay.setBlank(true);
         handler.postDelayed(() -> shoot(b -> {
-            overlay.setVisibility(View.VISIBLE);
+            overlay.setBlank(false);
             DisplayMetrics dm = realMetrics();
             cb.onShot(b, new Rect(0, 0, dm.widthPixels, dm.heightPixels));
         }), 50);
